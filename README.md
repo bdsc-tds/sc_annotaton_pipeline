@@ -102,6 +102,18 @@ GPU mode requires an NVIDIA CUDA GPU, CuPy and a compatible rapids-singlecell
 installation. On a cluster, request a GPU through your scheduler. Prediction
 and the separate UMAP calculation still use CPU.
 
+PANGEA uses CellTypist to apply pretrained PANGEA reference models to new data;
+it does not train models on your dataset. It runs a broad level-1 classifier,
+then relevant level-2 subtype classifiers. With `majority_voting: true`, it also
+clusters your cells to refine predictions.
+
+A complete run can therefore take longer than a single XGBoost prediction.
+Runtime also includes Seurat conversion, UMAP calculation when coordinates are
+absent, plotting, and saving the large object and counts/metadata exports.
+Set `majority_voting: false` to skip clustering-based refinement, or
+`target_level: 1` to skip subtype prediction. These options change the analysis,
+so compare equivalent settings when measuring prediction speed.
+
 Run both methods:
 
 ```bash
