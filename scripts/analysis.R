@@ -173,7 +173,7 @@ ggsave(
 )
 
 saveRDS(seuratObj, snakemake@output[["rds"]])
-write.csv(report, snakemake@output[["report"]], row.names = FALSE)
+arrow::write_parquet(report, snakemake@output[["report"]])
 
 sink(type = "message")
 sink(type = "output")

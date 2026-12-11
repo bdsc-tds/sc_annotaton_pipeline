@@ -11,7 +11,7 @@ localrules: all
 rule all:
     input:
         "results/seurat_scATOMIC.rds",
-        "results/scATOMIC_cell_results.csv",
+        "results/scATOMIC_cell_results.parquet",
         "results/scATOMIC_umap.png",
 
 #######################################
@@ -23,7 +23,7 @@ rule run_scATOMIC:
         rds="data/external_breast/seurat.rds",
     output:
         rds="results/seurat_scATOMIC.rds",
-        report="results/scATOMIC_cell_results.csv",
+        report="results/scATOMIC_cell_results.parquet",
         umap="results/scATOMIC_umap.png",
     params:
         seed=config["scATOMIC"]["seed"],

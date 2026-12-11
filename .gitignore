@@ -1,7 +1,12 @@
 data/
 logs/
 results/
-.venv*/
 .snakemake/
+.venv*/
+__pycache__/
+*.pyc
 .idea/
+.Rhistory
+.RData
+.Ruserdata
 .DS_Store

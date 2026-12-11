@@ -18,7 +18,7 @@ export a per-cell results table,
 │   └── scATOMIC.log
 └── results/
     ├── seurat_scATOMIC.rds
-    ├── scATOMIC_cell_results.csv
+    ├── scATOMIC_cell_results.parquet
     └── scATOMIC_umap.png
 ```
 
@@ -100,7 +100,7 @@ options(
   timeout = 1200
 )
 
-install.packages(c("remotes", "Seurat", "Matrix", "reticulate", "ggplot2"))
+install.packages(c("remotes", "Seurat", "Matrix", "reticulate", "ggplot2", "arrow"))
 
 # Archived packages needed by the current scATOMIC dependency chain.
 remotes::install_version("Rmagic", version = "2.0.3", upgrade = "never")
@@ -112,7 +112,7 @@ remotes::install_github("inofechm/cutoff.scATOMIC", upgrade = "never")
 remotes::install_github("abelson-lab/scATOMIC", upgrade = "never")
 
 sapply(
-  c("Seurat", "Matrix", "reticulate", "ggplot2", "scATOMIC", "Rmagic"),
+  c("Seurat", "Matrix", "reticulate", "ggplot2", "arrow", "scATOMIC", "Rmagic"),
   requireNamespace,
   quietly = TRUE
 )
@@ -179,7 +179,7 @@ analysis_mode: "combined"
 Both settings belong inside `scATOMIC`. 
 In `per_sample` mode, one Snakemake job loops over samples sequentially. 
 Each sample gets its own `run_scATOMIC()` and `create_summary_matrix()` calls using the configured threads. 
-Results are combined by cell ID into one annotated Seurat object and one CSV, followed by one joint UMAP with legend counts across the selected cells.
+Results are combined by cell ID into one annotated Seurat object and one Parquet, followed by one joint UMAP with legend counts across the selected cells.
 
 The authors recommend individual patient/biopsy classification because combining patients can affect cancer scoring and confidence. 
 Use `combined` when intentional. Sample selection is checked before classification; unsupported modes, missing/empty selected sample IDs, and requested IDs absent from the input stop the analysis.
@@ -242,18 +242,18 @@ Then combines the results.
 4. Matches predictions to the original cells by cell ID.
 5. Builds the per-cell report.
 6. Reuses an existing `umap` reduction, or computes normalization, variable features, scaling, PCA and UMAP when absent.
-7. Saves the annotated Seurat object, CSV and plot.
+7. Saves the annotated Seurat object, Parquet and plot.
 
 ## Outputs
 
 | File | Contents |
 | --- | --- |
 | `results/seurat_scATOMIC.rds` | Selected cells, original object content, final labels in `scATOMIC_label`, display labels with counts in `scATOMIC`, and UMAP coordinates. |
-| `results/scATOMIC_cell_results.csv` | One row per cell, aligned to the saved object's cell order. |
+| `results/scATOMIC_cell_results.parquet` | One row per cell, aligned to the saved object's cell order. |
 | `results/scATOMIC_umap.png` | Axis-free UMAP using the polychrome palette, with cell counts in a single-column legend; 9 × 7 inches at 300 dpi. |
 | `logs/scATOMIC.log` | R output, messages, warnings and errors from the latest run. Overwritten on rerun. |
 
-CSV fields:
+Parquet fields:
 
 - `cellid`, `sample`, `confidence`, `label`.
 - `layer_1` through `layer_6`.
@@ -266,7 +266,7 @@ Some confidence values can be unavailable.
 The report accesses scATOMIC columns directly, so a missing column may be omitted or cause an error.
 
 The raw `predictions` object is currently kept only during execution and is not saved. 
-The per-cell CSV replaces the former cell-count report.
+The per-cell Parquet replaces the former cell-count report.
 
 ## Logs and reruns
 
@@ -296,3 +296,9 @@ The workflow uses fixed output names and replaces them on rerun.
 - [scATOMIC documentation and source](https://github.com/abelson-lab/scATOMIC)
 - [scATOMIC publication](https://doi.org/10.1038/s41467-023-37353-8)
 - [Snakemake documentation](https://snakemake.readthedocs.io/)
+
+Read the per-cell report in R with:
+
+```r
+report <- arrow::read_parquet("results/scATOMIC_cell_results.parquet")
+```
