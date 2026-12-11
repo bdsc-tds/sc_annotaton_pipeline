@@ -1,0 +1,40 @@
+scATOMIC:
+  cores: 4
+  seed: 123
+  use_cnvs: false
+  known_cancer_type: "Breast Cancer Cell"  # or null
+  # per_sample: classify each sample separately; combined: classify together.
+  analysis_mode: "per_sample"
+  sample_column: "orig.ident"
+  # Select sample IDs, or use samples: "all".
+  samples: ["CID3941", "CID4461"]
+
+  # Bile Duct Cancer Cell
+  # Bladder Cancer Cell
+  # Bone Cancer Cell
+  # Brain Cancer Cell
+  # Breast Cancer Cell
+  # Colon/Colorectal Cancer Cell
+  # Endometrial/Uterine Cancer Cell
+  # Esophageal Cancer Cell
+  # Gallbladder Cancer Cell
+  # Gastric Cancer Cell
+  # Kidney Cancer Cell
+  # Liver Cancer Cell
+  # Lung Cancer Cell
+  # Neuroblastoma
+  # Ovarian Cancer Cell
+  # Pancreatic Cancer Cell
+  # Prostate Cancer Cell
+  # Sarcoma
+  # Skin Cancer Cell
+  #
+  # Breast subtypes:
+  # ER+ Breast Cancer Cell
+  # HER2+ Breast Cancer Cell
+  # TNBC Breast Cancer Cell
+
+# to run snakemake
+## R_LIBS_USER="$HOME/Library/R/arm64/4.5/library" \
+## RETICULATE_PYTHON="$PWD/.venv-magic/bin/python" \
+## .venv/bin/snakemake --cores 4 --scheduler greedy

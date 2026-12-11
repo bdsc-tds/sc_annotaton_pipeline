@@ -1,0 +1,7 @@
+data/
+logs/
+results/
+.venv*/
+.snakemake/
+.idea/
+.DS_Store
