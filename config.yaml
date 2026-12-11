@@ -34,7 +34,10 @@ scATOMIC:
   # HER2+ Breast Cancer Cell
   # TNBC Breast Cancer Cell
 
-# to run snakemake
-## R_LIBS_USER="$HOME/Library/R/arm64/4.5/library" \
-## RETICULATE_PYTHON="$PWD/.venv-magic/bin/python" \
-## .venv/bin/snakemake --cores 4 --scheduler greedy
+PANGEA:
+  cores: 4
+  seed: 123
+  target_level: 2       # 1: broad cell types; 2: include subtypes. Some cells may have no level-2 assignment
+  majority_voting: true  # true smooths predictions within automatically identified cell clusters. false keeps individual per-cell predictions
+  use_gpu: false  # Try NVIDIA GPU for majority voting; fall back to CPU if unavailable
+                 ## If majority_voting: false, GPU mode is ignored and annotation runs on CPU, even with use_gpu: true.

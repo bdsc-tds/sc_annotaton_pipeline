@@ -1,8 +1,17 @@
+# Settings from config.yaml through Snakemake.
+seed <- snakemake@params[["seed"]]
+use_cnvs <- snakemake@params[["use_cnvs"]]
+known_cancer_type <- snakemake@params[["known_cancer_type"]]
+sample_column <- snakemake@params[["sample_column"]]
+samples <- snakemake@params[["samples"]]
+analysis_mode <- snakemake@params[["analysis_mode"]]
+
 #######################################
 #          Execution logging          #
 #######################################
 
-log_file <- file(snakemake@log[[1]], open = "wt")
+dir.create("logs", recursive = TRUE, showWarnings = FALSE)
+log_file <- file("logs/scATOMIC.log", open = "wt")
 sink(log_file, type = "output")
 sink(log_file, type = "message")
 
@@ -25,11 +34,10 @@ py_require("magic-impute")
 #######################################
 
 seuratObj <- readRDS(snakemake@input[["rds"]])
-sample_column <- snakemake@params[["sample_column"]]
 
-samples <- as.character(unlist(snakemake@params[["samples"]]))
+samples <- as.character(unlist(samples))
 analysis_mode <- match.arg(
-  snakemake@params[["analysis_mode"]],
+  analysis_mode,
   c("per_sample", "combined")
 )
 stopifnot(sample_column %in% colnames(seuratObj[[]]))
@@ -69,19 +77,19 @@ groups <- if (analysis_mode == "per_sample") {
 results <- vector("list", length(groups))
 for (i in seq_along(groups)) {
   message("Running ", names(groups)[[i]], ": ", length(groups[[i]]), " cells")
-  set.seed(snakemake@params[["seed"]])
+  set.seed(seed)
   predictions <- scATOMIC::run_scATOMIC(
     counts[, groups[[i]], drop = FALSE],
     mc.cores = snakemake@threads
   )
 
-  set.seed(snakemake@params[["seed"]])
+  set.seed(seed)
   results[[i]] <- scATOMIC::create_summary_matrix(
     prediction_list = predictions,
     raw_counts = counts[, groups[[i]], drop = FALSE],
-    use_CNVs = snakemake@params[["use_cnvs"]],
+    use_CNVs = use_cnvs,
     mc.cores = snakemake@threads,
-    known_cancer_type = snakemake@params[["known_cancer_type"]]
+    known_cancer_type = known_cancer_type
   )
   results[[i]]$cell_names <- rownames(results[[i]])
 }
@@ -113,7 +121,7 @@ for (layer in seq_len(6)) {
     labels[[paste0("median_score_class_layer_", layer)]]
 }
 
-if (isTRUE(snakemake@params[["use_cnvs"]])) {
+if (isTRUE(use_cnvs)) {
   report$CNV_status <- labels$CNV_status
 }
 
@@ -126,9 +134,9 @@ if (!"umap" %in% Reductions(seuratObj)) {
   seuratObj <- FindVariableFeatures(seuratObj, verbose = FALSE)
   seuratObj <- ScaleData(seuratObj, features = VariableFeatures(seuratObj), verbose = FALSE)
   dims <- seq_len(min(30L, ncol(seuratObj) - 2L, length(VariableFeatures(seuratObj)) - 1L))
-  seuratObj <- RunPCA(seuratObj, npcs = length(dims), seed.use = snakemake@params[["seed"]], verbose = FALSE)
+  seuratObj <- RunPCA(seuratObj, npcs = length(dims), seed.use = seed, verbose = FALSE)
   seuratObj <- RunUMAP(seuratObj, dims = dims, n.neighbors = min(30L, ncol(seuratObj) - 1L),
-                 seed.use = snakemake@params[["seed"]], verbose = FALSE)
+                 seed.use = seed, verbose = FALSE)
 }
 
 label_counts <- table(seuratObj$scATOMIC_label)
