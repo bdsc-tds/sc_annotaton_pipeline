@@ -94,16 +94,17 @@ Seurat and Python-friendly objects.
 
 ### Combined metadata columns
 
+With both detail options set to `false`, the combined metadata contains the
+following columns plus the original input metadata:
+
 | Column | Meaning |
 | --- | --- |
 | `cellid` | Cell ID, aligned to the counts. |
 | `UMAP_1`, `UMAP_2` | UMAP coordinates, when present in the source metadata. |
 | `PANGEA_L1` | Final broad cell type (level 1). |
 | `PANGEA_L2` | Final subtype (level 2); `Unassigned` for cells without an assignment, or missing when only level 1 was run. |
-| `PANGEA_confidence` | Optional with PANGEA details: level-1 prediction confidence score. |
 | `scATOMIC` | Final scATOMIC cell type. |
 | `scATOMIC_CNV` | CNV status, when CNV analysis produces it. |
-| `scATOMIC_confidence` | Optional with scATOMIC details: confidence category. |
 | `scATOMIC_annotated` | Present only when scATOMIC covers a subset; `false` means the cell was not processed. |
 
 Original input metadata is retained, except the generic `label` and `confidence`
@@ -121,6 +122,15 @@ These switches affect the combined Seurat object, metadata and reports under
 `results/all`. Final labels stay available; confidence fields follow the corresponding detail switch.
 Duplicate PANGEA labels (`PANGEA_label`, `label`) and `scATOMIC_sample` are omitted. Original
 method outputs under `results/PANGEA` and `results/scATOMIC` retain full details.
+
+#### Optional detail columns
+
+These columns are excluded when their detail option is `false`:
+
+| Config option set to `true` | Additional confidence column |
+| --- | --- |
+| `include_pangea_details` | `PANGEA_confidence`: level-1 prediction confidence score. |
+| `include_scatomic_details` | `scATOMIC_confidence`: confidence category. |
 
 With PANGEA details enabled, `PANGEA_Level1|…` and `PANGEA_Level2|…` identify
 the classifier level: `predicted_labels` is the individual prediction,
