@@ -2,12 +2,16 @@ scATOMIC:
   cores: 4
   seed: 123
   use_cnvs: false
-  known_cancer_type: "Breast Cancer Cell"  # or null
+  known_cancer_type: null  # mixed lung and breast samples
   # per_sample: classify each sample separately; combined: classify together.
   analysis_mode: "per_sample"
-  sample_column: "orig.ident"
-  # Select sample IDs, or use samples: "all".
-  samples: ["CID3941", "CID4461"]
+  # Select sample IDs, or use samples: "all"
+
+  #sample_column: "orig.ident"  # for external_breast
+  #samples: ["CID3941", "CID4461"] # for external_breast
+
+  sample_column: "sample_id_old"  # for lung_breast
+  samples: "all"  # annotate every sample in lung_breast
 
   # Bile Duct Cancer Cell
   # Bladder Cancer Cell
@@ -41,3 +45,7 @@ PANGEA:
   majority_voting: true  # true smooths predictions within automatically identified cell clusters. false keeps individual per-cell predictions
   use_gpu: false  # Try NVIDIA GPU for majority voting; fall back to CPU if unavailable
                  ## If majority_voting: false, GPU mode is ignored and annotation runs on CPU, even with use_gpu: true.
+
+combined:
+  include_pangea_details: false
+  include_scatomic_details: false
