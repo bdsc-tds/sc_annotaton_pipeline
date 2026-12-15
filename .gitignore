@@ -10,5 +10,5 @@ __pycache__/
 .RData
 .Ruserdata
 .DS_Store
-
+/pipeline.svg
 resources/pangea/
