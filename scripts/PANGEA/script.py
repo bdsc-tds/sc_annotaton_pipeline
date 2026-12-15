@@ -12,7 +12,7 @@ import tempfile
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--inputs", nargs="+", required=True,
-                    help="Seurat RDS, or counts HDF5 followed by metadata Parquet")
+                    help="RDS, counts HDF5 plus metadata Parquet, or all three (RDS takes priority)")
 parser.add_argument("--outputs", nargs=5, required=True,
                     metavar=("RDS", "REPORT", "UMAP", "COUNTS", "METADATA"))
 parser.add_argument("--threads", type=int, required=True)
@@ -21,9 +21,8 @@ parser.add_argument("--target-level", type=int, choices=(1, 2), default=2)
 parser.add_argument("--majority-voting", choices=("true", "false"), default="true")
 parser.add_argument("--use-gpu", choices=("true", "false"), default="false")
 args = parser.parse_args()
-if len(args.inputs) not in (1, 2):
-    parser.error("Provide one Seurat RDS or counts HDF5 plus metadata Parquet")
-rds_input = args.inputs[0] if len(args.inputs) == 1 else ""
+
+rds_input = args.inputs[0] if len(args.inputs) in (1, 3) else ""
 
 seed = args.seed
 target_level = args.target_level
@@ -120,8 +119,10 @@ with tempfile.TemporaryDirectory(prefix="pangea-") as tmp:
         counts = sc.read_10x_h5(args.inputs[0])
         raw_counts = counts.X.tocsr()
         genes = counts.var_names.tolist()
-        metadata = pd.read_parquet(args.inputs[1]).set_index("cellid", drop=False)
-        metadata = metadata.loc[counts.obs_names]
+        metadata = pd.read_parquet(args.inputs[1])
+        if "cellid" not in metadata:
+            metadata["cellid"] = metadata["cell_id"]
+        metadata = metadata.set_index("cellid", drop=False).loc[counts.obs_names]
 
     data = ad.AnnData(raw_counts.astype(np.float32), obs=metadata,
                       var=pd.DataFrame(index=genes))
@@ -242,6 +243,7 @@ with tempfile.TemporaryDirectory(prefix="pangea-") as tmp:
     rownames(metadata) <- metadata$cellid
     if (nzchar(a[1])) {
       obj <- readRDS(a[1])
+      obj <- subset(obj, cells=metadata$cellid)
     } else {
       counts <- as(readMM(file.path(a[4], "counts.mtx")), "CsparseMatrix")
       rownames(counts) <- readLines(file.path(a[4], "genes.txt"))
@@ -254,7 +256,7 @@ with tempfile.TemporaryDirectory(prefix="pangea-") as tmp:
     umap <- as.matrix(metadata[, c("UMAP_1", "UMAP_2")])
     obj[["umap"]] <- CreateDimReducObject(embeddings=umap, key="UMAP_", assay="RNA")
     saveRDS(obj, a[3])
-    """, rds_input, metadata_out, rds_out, work)
+    """, rds_input, report_out, rds_out, work)
 
 sys.stdout, sys.stderr = stdout, stderr
 log_file.close()
