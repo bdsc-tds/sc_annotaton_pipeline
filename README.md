@@ -38,7 +38,7 @@ remotes::install_github("abelson-lab/scATOMIC", upgrade = "never")
 
 ## Inputs
 
-The default input is `data/lung_breast_buszta/seurat.rds`, a Seurat object containing:
+The default input is `data/lung_breast/seurat.rds`, a Seurat object containing:
 
 - Raw counts in the RNA assay's `counts` layer, with human gene symbols.
 - Cell metadata; sample IDs are in `sample_id_old`.
@@ -53,11 +53,11 @@ Both rules automatically detect the available input formats:
 - `counts.h5` and `metadata.parquet` only: use the pair.
 - Both formats present: use RDS.
 
-A counts/metadata pair must contain both files. Missing optional files do not
-block the workflow; it stops early if neither complete format is available.
+A counts/metadata pair must contain both files. Supply at least one complete
+input format. Missing files from the unused format do not block the workflow.
 
 Both input formats produce the same method-specific outputs. scATOMIC requires
-the R package `hdf5r` to read HDF5 input. Temporary conversions are deleted
+the R package `hdf5r` to read HDF5 input. PANGEA temporary conversions are deleted
 after the run. PANGEA groups its annotated RDS and Python-friendly counts/metadata
 in `results/PANGEA/outputObjs/`; the report and UMAP stay in `results/PANGEA/`.
 
@@ -76,9 +76,9 @@ PANGEA always annotates all input cells together without sample filtering.
 | `results/scATOMIC/outputObjs/seurat_scATOMIC.rds` | Annotated Seurat object. |
 | `results/scATOMIC/scATOMIC_cell_results.parquet` | Per-cell predictions and scores. |
 | `results/scATOMIC/scATOMIC_umap.png` | UMAP with cell-type counts in the legend. |
-| `results/PANGEA/outputObjs/seurat_PANGEA.rds` | Annotated Seurat object with level-1 and level-2 predictions. |
+| `results/PANGEA/outputObjs/seurat_PANGEA.rds` | Annotated Seurat object with predictions up to `target_level`. |
 | `results/PANGEA/PANGEA_cell_results.parquet` | Original metadata, predictions, scores and UMAP coordinates. |
-| `results/PANGEA/PANGEA_umap.png` | Level-1 and level-2 UMAPs with `celltype (n)` legends and no axes. |
+| `results/PANGEA/PANGEA_umap.png` | UMAPs up to `target_level`, with `celltype (n)` legends and no axes. |
 | `logs/scATOMIC.log` | scATOMIC execution log. |
 | `results/PANGEA/outputObjs/counts_pangea.h5` | Raw counts in 10x-compatible HDF5. |
 | `results/PANGEA/outputObjs/metadata_PANGEA.parquet` | Original metadata, PANGEA predictions and UMAP coordinates, aligned to the counts. |
@@ -88,19 +88,27 @@ PANGEA always annotates all input cells together without sample filtering.
 | `results/all/umaps/` | scATOMIC and PANGEA level-1/level-2 plots on the same UMAP coordinates. |
 | `logs/all.log` | Combined-output execution log. |
 
+scATOMIC alone exports an RDS, report and UMAP; it does not currently export
+a separate counts/metadata pair. PANGEA and the combined workflow export both
+Seurat and Python-friendly objects.
+
 ### Combined metadata columns
 
 | Column | Meaning |
 | --- | --- |
+| `cellid` | Cell ID, aligned to the counts. |
+| `UMAP_1`, `UMAP_2` | UMAP coordinates, when present in the source metadata. |
 | `PANGEA_L1` | Final broad cell type (level 1). |
-| `PANGEA_L2` | Final subtype (level 2); missing when no subtype is assigned. |
+| `PANGEA_L2` | Final subtype (level 2); `Unassigned` for cells without an assignment, or missing when only level 1 was run. |
 | `PANGEA_confidence` | Optional with PANGEA details: level-1 prediction confidence score. |
 | `scATOMIC` | Final scATOMIC cell type. |
 | `scATOMIC_CNV` | CNV status, when CNV analysis produces it. |
 | `scATOMIC_confidence` | Optional with scATOMIC details: confidence category. |
 | `scATOMIC_annotated` | Present only when scATOMIC covers a subset; `false` means the cell was not processed. |
 
-Original input metadata is retained. Input `Level1`/`Level2` columns are not PANGEA predictions.
+Original input metadata is retained, except the generic `label` and `confidence`
+fields replaced by explicit method columns. Input `Level1`/`Level2` columns are
+not PANGEA predictions.
 In `config.yaml`, choose whether to include intermediate predictions and scores:
 
 ```yaml
@@ -122,8 +130,9 @@ the classifier level: `predicted_labels` is the individual prediction,
 annotation and combined score. Available fields depend on the method settings.
 With scATOMIC details enabled, `scATOMIC_layer_1` through `scATOMIC_layer_6`
 contain successive classifier-layer predictions; `scATOMIC_median_score_layer_N`
-is the corresponding layer score. In its separate report, these fields omit
-the `scATOMIC_` prefix. Scores from the two methods are not directly comparable.
+is the corresponding layer score. The scATOMIC report under `results/all/cell_results/` uses the source report
+names: `label`, `confidence`, `CNV_status`, `layer_N` and
+`median_score_layer_N`; confidence and layer fields follow the detail switch. Scores from the two methods are not directly comparable.
 
 ## Run
 
@@ -146,6 +155,7 @@ export RETICULATE_PYTHON="$PWD/.venv-magic/bin/python"
 PANGEA downloads reference models to `resources/pangea` on first use.
 With `use_gpu: true`, it attempts GPU clustering for majority voting and falls
 back to CPU if unavailable or GPU annotation fails. `false` uses CPU.
+With `majority_voting: false`, `use_gpu` has no effect.
 GPU mode requires an NVIDIA CUDA GPU, CuPy and a compatible rapids-singlecell
 installation. On a cluster, request a GPU through your scheduler. Prediction
 and the separate UMAP calculation still use CPU.
@@ -191,3 +201,13 @@ cell ID and remain missing for cells outside its configured sample selection.
 cells scATOMIC processed. It is omitted when all cells were processed. Python
 metadata contains the same annotations as the Seurat object; counts follow its
 cell order.
+
+### Workflow diagram (optional)
+
+Install Graphviz (`brew install graphviz` on macOS), then run:
+
+```bash
+.venv/bin/python -m snakemake run_all --rulegraph | dot -Tsvg > pipeline.svg
+```
+
+Open `pipeline.svg` in a browser. Generating this diagram does not run the analysis.
